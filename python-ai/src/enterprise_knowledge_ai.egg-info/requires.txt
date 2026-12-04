@@ -1,0 +1,15 @@
+alembic<2.0,>=1.14
+fastapi<1.0,>=0.115
+fastembed<1.0,>=0.7
+mcp<2.0,>=1.20
+pgvector<1.0,>=0.4
+psycopg[binary]<4.0,>=3.2
+pypdf<7.0,>=5.0
+python-dotenv<2.0,>=1.0
+python-multipart<1.0,>=0.0.20
+sqlalchemy<3.0,>=2.0
+uvicorn[standard]<1.0,>=0.34
+
+[dev]
+httpx2<3.0,>=2.0
+pytest<10.0,>=8.0

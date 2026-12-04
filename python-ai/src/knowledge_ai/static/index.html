@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <title>Knowledge Workspace</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Knowledge Workspace Startseite">
+          <span class="brand-mark" aria-hidden="true">K</span>
+          <span>
+            <strong>Knowledge</strong>
+            <small>ENTERPRISE ASSISTANT</small>
+          </span>
+        </a>
+        <div class="service-state" id="serviceState" data-state="checking">
+          <span class="state-dot" aria-hidden="true"></span>
+          <span id="serviceStateText">Verbinde mit AI-Service ...</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">DEIN LOKALER KNOWLEDGE WORKSPACE</p>
+            <h1>Finde Wissen.<br><span>Mit Quelle.</span></h1>
+            <p class="hero-description">
+              Lade ein PDF hoch, indexiere es und durchsuche den Inhalt
+              semantisch und nach Begriffen.
+            </p>
+          </div>
+          <div class="hero-card" aria-label="Verarbeitungsablauf">
+            <span class="hero-card-label">DOCUMENT PIPELINE</span>
+            <div class="pipeline-overview">
+              <span>PDF</span><i aria-hidden="true"></i>
+              <span>Chunks</span><i aria-hidden="true"></i>
+              <span>Vektoren</span><i aria-hidden="true"></i>
+              <span>Suche</span>
+            </div>
+            <p>PDFs bleiben lokal; Antworten verwenden passende Textauszuege beim LLM-Provider.</p>
+          </div>
+        </section>
+
+        <section class="tenant-bar" aria-labelledby="tenantHeading">
+          <div class="tenant-copy">
+            <span class="tenant-icon" aria-hidden="true">ID</span>
+            <div>
+              <h2 id="tenantHeading">Arbeitsbereich</h2>
+              <p>Die Tenant-ID gilt fuer Upload und Suche.</p>
+            </div>
+          </div>
+          <label class="tenant-input">
+            <span>Tenant-ID</span>
+            <input
+              id="tenantId"
+              name="tenantId"
+              type="text"
+              value="00000000-0000-0000-0000-000000000001"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="tenantWarning"
+            >
+          </label>
+          <p class="tenant-warning" id="tenantWarning">
+            Entwicklungsmodus: Diese ID ist kein Login und keine Berechtigungspruefung.
+          </p>
+        </section>
+
+        <div class="workspace-grid">
+          <section class="panel ingest-panel" aria-labelledby="ingestHeading">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">01 / DOKUMENTE</p>
+                <h2 id="ingestHeading">PDF indexieren</h2>
+              </div>
+              <span class="panel-icon" aria-hidden="true">+</span>
+            </div>
+            <p class="panel-intro">
+              Die Verarbeitung laeuft in klaren Schritten. Beim ersten Embedding
+              kann der Modell-Download etwas dauern.
+            </p>
+
+            <form id="uploadForm">
+              <label class="dropzone" id="dropzone" for="pdfFile">
+                <input id="pdfFile" name="file" type="file" accept="application/pdf,.pdf">
+                <span class="upload-icon" aria-hidden="true">↑</span>
+                <strong id="fileName">PDF hier ablegen oder auswaehlen</strong>
+                <span class="dropzone-hint">Nur PDF · maximal 25 MiB</span>
+              </label>
+              <button class="button button-primary upload-button" id="uploadButton" type="submit">
+                <span>Hochladen und indexieren</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </form>
+
+            <ol class="pipeline-steps" aria-label="Indexierungsstatus">
+              <li data-step="upload">
+                <span class="step-number">1</span>
+                <span class="step-label">Upload</span>
+                <span class="step-state">Wartet</span>
+              </li>
+              <li data-step="extract">
+                <span class="step-number">2</span>
+                <span class="step-label">Text extrahieren</span>
+                <span class="step-state">Wartet</span>
+              </li>
+              <li data-step="chunk">
+                <span class="step-number">3</span>
+                <span class="step-label">Chunks bilden</span>
+                <span class="step-state">Wartet</span>
+              </li>
+              <li data-step="embed">
+                <span class="step-number">4</span>
+                <span class="step-label">Embeddings erzeugen</span>
+                <span class="step-state">Wartet</span>
+              </li>
+            </ol>
+            <div class="message" id="uploadMessage" role="status" aria-live="polite"></div>
+          </section>
+
+          <section class="panel search-panel" aria-labelledby="searchHeading">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">02 / RETRIEVAL</p>
+                <h2 id="searchHeading">Dokumente durchsuchen</h2>
+              </div>
+              <span class="panel-icon search-icon" aria-hidden="true">⌕</span>
+            </div>
+            <p class="panel-intro">
+              Suche nach Begriffen oder erhalte eine Antwort aus den
+              Dokumenten mit nummerierten Quellenverweisen.
+            </p>
+
+            <form id="searchForm">
+              <label class="field-label" for="searchQuery">Deine Suchanfrage</label>
+              <textarea
+                id="searchQuery"
+                name="query"
+                rows="3"
+                maxlength="2000"
+                placeholder="Zum Beispiel: Wer genehmigt den Urlaubsantrag?"
+                required
+              ></textarea>
+              <div class="search-controls">
+                <label class="limit-control" for="resultLimit">
+                  Treffer
+                  <select id="resultLimit" name="limit">
+                    <option value="3">3</option>
+                    <option value="5" selected>5</option>
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                  </select>
+                </label>
+                <button class="button button-primary" id="searchButton" type="submit">
+                  <span>Suchen</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+              <div class="answer-controls">
+                <label class="limit-control" for="answerLimit">
+                  LLM-Kontext
+                  <select id="answerLimit" name="answerLimit">
+                    <option value="3">3 Quellen</option>
+                    <option value="5" selected>5 Quellen</option>
+                    <option value="10">10 Quellen</option>
+                  </select>
+                </label>
+                <button class="button button-secondary" id="answerButton" type="button">
+                  <span>Antwort mit Quellen</span>
+                  <span aria-hidden="true">✦</span>
+                </button>
+              </div>
+            </form>
+
+            <div class="search-summary" id="searchSummary" aria-live="polite">
+              <span>Suchtreffer erscheinen hier</span>
+              <span class="summary-decoration" id="summaryBadge" aria-hidden="true">RRF</span>
+            </div>
+            <div class="results" id="results"></div>
+            <p class="search-note">
+              Fuer eine Antwort werden die Frage und bis zu zehn passende Textauszuege
+              an den konfigurierten LLM-Provider gesendet. Dokumentauszuege gelten
+              im Prompt als nicht vertrauenswuerdige Daten.
+            </p>
+          </section>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <span>Enterprise AI Knowledge Assistant</span>
+        <span>FastAPI · PostgreSQL / pgvector · lokale Embeddings</span>
+      </footer>
+    </div>
+  </body>
+</html>

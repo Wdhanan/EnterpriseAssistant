@@ -1,0 +1,43 @@
+[
+  {
+    "id": "german-leave-entitlement",
+    "tenant_id": "00000000-0000-0000-0000-000000000001",
+    "query": "Wie viele Urlaubstage erhalten Vollzeitbeschaeftigte?",
+    "relevant_chunks": [
+      {
+        "document_id": "00000000-0000-0000-0000-000000000002",
+        "chunk_index": 0,
+        "relevance": 3
+      }
+    ]
+  },
+  {
+    "id": "leave-approval",
+    "tenant_id": "00000000-0000-0000-0000-000000000001",
+    "query": "Wer muss den Urlaubsantrag genehmigen?",
+    "relevant_chunks": [
+      {
+        "document_id": "00000000-0000-0000-0000-000000000002",
+        "chunk_index": 1,
+        "relevance": 3
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-000000000002",
+        "chunk_index": 2,
+        "relevance": 1
+      }
+    ]
+  },
+  {
+    "id": "password-reset",
+    "tenant_id": "00000000-0000-0000-0000-000000000001",
+    "query": "Wie setze ich mein Passwort nach mehreren Fehlversuchen zurueck?",
+    "relevant_chunks": [
+      {
+        "document_id": "00000000-0000-0000-0000-000000000003",
+        "chunk_index": 0,
+        "relevance": 3
+      }
+    ]
+  }
+]

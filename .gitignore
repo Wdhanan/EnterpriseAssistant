@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Java / Gradle / Maven
+target/
+build/
+.gradle/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and operating system
+.idea/
+.vscode/
+!.vscode/
+.vscode/*
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# Local retrieval-evaluation data may contain tenant and document identifiers.
+/python-ai/evaluation/retrieval_cases.json
