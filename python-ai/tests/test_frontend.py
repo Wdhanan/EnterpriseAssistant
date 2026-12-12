@@ -14,4 +14,5 @@ def test_frontend_and_static_assets_are_served() -> None:
     assert stylesheet.status_code == 200
     assert "text/css" in stylesheet.headers["content-type"]
     assert script.status_code == 200
-    assert "application/javascript" in script.headers["content-type"]
+    javascript_media_type = script.headers["content-type"].split(";", 1)[0]
+    assert javascript_media_type in {"application/javascript", "text/javascript"}
