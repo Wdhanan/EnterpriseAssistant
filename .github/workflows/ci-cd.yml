@@ -75,6 +75,7 @@ jobs:
 
   publish:
     name: Build and publish container
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs:
       - test
       - validate-deployment
