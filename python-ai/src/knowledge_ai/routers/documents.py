@@ -159,7 +159,7 @@ def upload_document(
                 total_bytes += len(chunk)
                 if total_bytes > MAX_UPLOAD_BYTES:
                     raise HTTPException(
-                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                        status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                         detail=f"PDF exceeds the {MAX_UPLOAD_BYTES}-byte upload limit.",
                     )
 
@@ -232,7 +232,7 @@ def extract_document(
         document.status = DocumentStatus.FAILED.value
         db.commit()
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
         ) from exc
 

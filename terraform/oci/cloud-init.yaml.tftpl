@@ -1,0 +1,9 @@
+#cloud-config
+package_update: true
+packages:
+  - curl
+
+runcmd:
+  - [install, -d, -m, "0755", /etc/rancher/k3s]
+  - [sh, -c, "printf 'secrets-encryption: true\\ndisable:\\n  - traefik\\n  - servicelb\\n' > /etc/rancher/k3s/config.yaml"]
+  - [sh, -c, "curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${k3s_version}' sh -"]

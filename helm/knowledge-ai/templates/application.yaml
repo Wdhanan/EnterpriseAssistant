@@ -1,0 +1,200 @@
+{{- if .Values.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "knowledge-ai.fullname" . }}-documents
+  labels:
+    {{- include "knowledge-ai.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.application.storageSize }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "knowledge-ai.fullname" . }}-embedding-cache
+  labels:
+    {{- include "knowledge-ai.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.application.embeddingCacheSize }}
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "knowledge-ai.fullname" . }}
+  labels:
+    {{- include "knowledge-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+    {{- if .Values.monitoring.enabled }}
+    prometheus.io/scrape: "true"
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8000"
+    {{- end }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "knowledge-ai.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "knowledge-ai.fullname" . }}
+  labels:
+    {{- include "knowledge-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "knowledge-ai.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        {{- include "knowledge-ai.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate-database
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - python
+            - -c
+          args:
+            - |
+              import time
+              import subprocess
+              from sqlalchemy import create_engine, text
+              from sqlalchemy.exc import OperationalError
+
+              engine = create_engine(__import__("os").environ["DATABASE_URL"])
+              for attempt in range(60):
+                  try:
+                      with engine.connect() as connection:
+                          connection.execute(text("SELECT 1"))
+                      break
+                  except OperationalError:
+                      if attempt == 59:
+                          raise
+                      time.sleep(2)
+              else:
+                  raise RuntimeError("Database did not become ready.")
+
+              subprocess.run(
+                  ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"],
+                  cwd="/app",
+                  check=True,
+              )
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret }}
+                  key: DATABASE_URL
+          resources:
+            {{- toYaml .Values.postgres.resources | nindent 12 }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret }}
+                  key: DATABASE_URL
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.existingSecret }}
+                  key: LLM_API_KEY
+                  optional: true
+            - name: DOCUMENT_STORAGE_DIR
+              value: /var/lib/knowledge-ai/documents
+            - name: FASTEMBED_CACHE_DIR
+              value: /var/cache/fastembed
+            - name: LLM_BASE_URL
+              value: {{ .Values.application.llmBaseUrl | quote }}
+            - name: LLM_MODEL
+              value: {{ .Values.application.llmModel | quote }}
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.application.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: documents
+              mountPath: /var/lib/knowledge-ai/documents
+            - name: embedding-cache
+              mountPath: /var/cache/fastembed
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: documents
+          {{ if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "knowledge-ai.fullname" . }}-documents
+          {{ else }}
+          emptyDir:
+            sizeLimit: 1Gi
+          {{ end }}
+        - name: embedding-cache
+          {{ if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "knowledge-ai.fullname" . }}-embedding-cache
+          {{ else }}
+          emptyDir:
+            sizeLimit: 2Gi
+          {{ end }}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

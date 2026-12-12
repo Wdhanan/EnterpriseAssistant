@@ -3,6 +3,8 @@
 Ein Lern- und Portfolio-Projekt für einen Assistenten, der PDFs lokal indexiert,
 Dokumentwissen hybrid sucht und Antworten mit Quellen erzeugt. Die Anleitung
 trennt bewusst den **heutigen Prototyp** von geplanten Enterprise-Funktionen.
+Die Deployment-Vorbereitung und ihre reproduzierbaren lokalen Prüfungen sind in
+[docs/deployment.md](./docs/deployment.md) beschrieben.
 
 ## Schnellstart (Windows / PowerShell)
 
@@ -88,7 +90,7 @@ docker compose stop db
 **Nicht** `docker compose down -v` verwenden, wenn die lokalen Daten erhalten
 bleiben sollen.
 
-## Umsetzungsstand (3. Dezember 2026)
+## Umsetzungsstand (12. Dezember 2026)
 
 **Lauffähig umgesetzt:**
 
@@ -101,18 +103,22 @@ bleiben sollen.
 - MCP-stdio-Server mit dem Suchwerkzeug `search_documents`.
 - Retrieval-Evaluationsrunner für Recall@k, MRR@k und nDCG@k.
 - Separater Spring-Boot-Health-Endpunkt.
+- Docker-Image für FastAPI, Prometheus-Metriken und `/metrics`.
+- Helm-Chart für FastAPI, pgvector-PostgreSQL und internes Prometheus/Grafana.
+- GitHub-Actions-Workflow für Tests, Chart-Prüfung und Image-Build/-Publikation.
 
 **Noch nicht umgesetzt:** echte Benutzeranmeldung und Berechtigungen,
 Spring-Boot-zu-FastAPI-Gateway, mandantenweite Sicherheitsrichtlinien auf
 DB-Ebene, Reranking, OCR, LangGraph-Agent mit Tool-Calling, Redis, Kafka,
-Monitoring, Docker-Images für die Anwendungsdienste, Kubernetes und Helm.
-Der im Prompt vorhandene Injection-Hinweis ist **keine** vollständige
+automatisches Kubernetes-/Cloud-Deployment. Das Helm-Chart wurde lokal
+geprüft, aber der Kubernetes-Cluster auf diesem Rechner startete nicht. Der
+im Prompt vorhandene Injection-Hinweis ist **keine** vollständige
 Sicherheitskontrolle.
 
-Letzter lokaler Testlauf: **Python: 41 bestanden, 1 PostgreSQL-
-Integrationstest übersprungen** (keine Testdatenbank-URL gesetzt);
-**Java: 1 bestanden**. Das ist kein Nachweis für einen vollständigen
-Produktivbetrieb.
+Letzter lokaler Testlauf: **Python: 44 bestanden, 2 übersprungen**. Docker-
+Smoke-Test und Helm-Lint/Rendern waren erfolgreich. Das ist kein Nachweis für
+einen Kubernetes- oder vollständigen Produktivbetrieb. Details und
+Reproduktionsschritte: [Deployment-Vorbereitung](./docs/deployment.md).
 
 ## Architektur und Ablauf
 
@@ -473,11 +479,17 @@ tenant- und modellgefilterte Kandidatenlisten:
 1. pgvector ordnet Chunks nach Cosine-Distanz.
 2. PostgreSQL-Volltextsuche ordnet Treffer mit `ts_rank_cd`. Die Konfiguration
    `simple` tokenisiert sprachneutral und vermeidet eine fest verdrahtete
-   deutsche oder englische Stemming-Regel.
+   deutsche oder englische Stemming-Regel. Aus deutschen Fragen werden
+   relevante Woerter als Praefix-Alternativen gebildet; Umlaute werden dabei
+   auch mit ae/oe/ue-Schreibweise abgeglichen. So funktionieren natuerliche
+   Fragen auch dann, wenn ein PDF Umlaute transliteriert oder Wortendungen
+   verwendet.
 3. Reciprocal Rank Fusion (RRF) fuehrt beide Ranglisten zusammen. Ein Chunk,
    der in beiden Listen gut rangiert, erhaelt einen hoeheren Fusionsscore:
    `1 / (60 + Vektor-Rang) + 1 / (60 + Volltext-Rang)`. Der Score ist ein
-   Rangfusionswert, keine Wahrscheinlichkeit.
+   Rangfusionswert, keine Wahrscheinlichkeit. Identische PDF-Uploads werden
+   anhand ihres SHA-256-Werts pro Chunk zusammengefuehrt, damit Dubletten die
+   Trefferliste nicht mehrfach belegen.
 
 Pro Suchart werden hoechstens viermal so viele Kandidaten wie angefragt
 geladen (maximal 80), bevor RRF die endgueltige Trefferzahl begrenzt. Antworten

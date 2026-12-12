@@ -1,0 +1,62 @@
+image:
+  repository: knowledge-ai
+  tag: local
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+nameOverride: ""
+fullnameOverride: ""
+
+persistence:
+  enabled: true
+
+secrets:
+  existingSecret: knowledge-ai-secrets
+
+application:
+  llmBaseUrl: https://openrouter.ai/api/v1
+  llmModel: openai/gpt-4o-mini
+  storageSize: 10Gi
+  embeddingCacheSize: 2Gi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+
+postgres:
+  image: pgvector/pgvector:pg16
+  database: knowledge
+  username: knowledge
+  storageSize: 8Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+
+monitoring:
+  enabled: true
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  grafana:
+    image: grafana/grafana:12.1.1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi

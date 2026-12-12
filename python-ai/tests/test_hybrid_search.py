@@ -8,17 +8,23 @@ from knowledge_ai.main import app
 from knowledge_ai.services.embeddings import FastEmbedProvider
 from knowledge_ai.services.hybrid_search import (
     SearchCandidate,
+    _build_lexical_query,
     reciprocal_rank_fusion,
 )
 
 
-def _candidate(text: str) -> SearchCandidate:
+def _candidate(
+    text: str,
+    *,
+    document_sha256: str | None = None,
+) -> SearchCandidate:
     return SearchCandidate(
         document_id=uuid4(),
         chunk_index=0,
         original_filename="handbook.pdf",
         text=text,
         source_pages=[1],
+        document_sha256=document_sha256,
     )
 
 
@@ -52,6 +58,39 @@ def test_reciprocal_rank_fusion_prefers_candidates_found_by_both_searches() -> N
 def test_reciprocal_rank_fusion_rejects_non_positive_result_limit() -> None:
     with pytest.raises(ValueError, match="at least one"):
         reciprocal_rank_fusion([], [], limit=0)
+
+
+def test_reciprocal_rank_fusion_deduplicates_identical_uploaded_documents() -> None:
+    duplicate_hash = "a" * 64
+    duplicate_one = _candidate(
+        "Report a lost company device within 30 minutes.",
+        document_sha256=duplicate_hash,
+    )
+    duplicate_two = _candidate(
+        "Report a lost company device within 30 minutes.",
+        document_sha256=duplicate_hash,
+    )
+    other = _candidate("Unrelated policy text.")
+
+    results = reciprocal_rank_fusion(
+        [duplicate_one, duplicate_two, other],
+        [duplicate_two, other],
+        limit=5,
+    )
+
+    assert len(results) == 2
+    assert results[0].candidate == duplicate_one
+    assert results[0].vector_rank == 1
+    assert results[0].lexical_rank == 1
+    assert results[1].candidate == other
+    assert results[1].vector_rank == 2
+    assert results[1].lexical_rank == 2
+
+
+def test_lexical_query_matches_german_umlauts_and_word_variants() -> None:
+    assert _build_lexical_query(
+        "Was muss ich tun, wenn mein Unternehmensgerät verloren geht?"
+    ) == "unternehmensgeraet:* | verloren:* | geht:*"
 
 
 def test_fastembed_provider_uses_query_embedding_method(

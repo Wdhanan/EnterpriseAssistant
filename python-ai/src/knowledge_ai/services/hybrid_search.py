@@ -1,4 +1,5 @@
 import math
+import re
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -13,7 +14,91 @@ from knowledge_ai.services.embeddings import EmbeddingProvider
 RRF_CONSTANT = 60
 MAX_CANDIDATE_COUNT = 80
 CANDIDATE_MULTIPLIER = 4
+MAX_LEXICAL_QUERY_TERMS = 32
 SIMPLE_TEXT_SEARCH_CONFIG = literal_column("'simple'::regconfig")
+GERMAN_STOP_WORDS = frozenset(
+    {
+        "aber",
+        "alle",
+        "als",
+        "also",
+        "am",
+        "an",
+        "auch",
+        "auf",
+        "aus",
+        "bei",
+        "bin",
+        "bis",
+        "bitte",
+        "das",
+        "dass",
+        "dem",
+        "den",
+        "der",
+        "des",
+        "die",
+        "dies",
+        "diese",
+        "dieser",
+        "doch",
+        "durch",
+        "ein",
+        "eine",
+        "einem",
+        "einen",
+        "einer",
+        "eines",
+        "er",
+        "es",
+        "für",
+        "fuer",
+        "hat",
+        "haben",
+        "ich",
+        "im",
+        "in",
+        "ist",
+        "kann",
+        "können",
+        "koennen",
+        "mein",
+        "mit",
+        "muss",
+        "müssen",
+        "muessen",
+        "nach",
+        "nicht",
+        "oder",
+        "sein",
+        "sind",
+        "soll",
+        "sollen",
+        "um",
+        "und",
+        "uns",
+        "unter",
+        "vom",
+        "von",
+        "vor",
+        "was",
+        "wenn",
+        "wer",
+        "wie",
+        "wird",
+        "wir",
+        "zu",
+        "zum",
+    }
+)
+GERMAN_ASCII_TRANSLATION = str.maketrans(
+    {
+        "ä": "ae",
+        "ö": "oe",
+        "ü": "ue",
+        "ß": "ss",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +108,7 @@ class SearchCandidate:
     original_filename: str
     text: str
     source_pages: list[int]
+    document_sha256: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +127,12 @@ class _FusionState:
     lexical_rank: int | None = None
 
 
+def _candidate_identity(candidate: SearchCandidate) -> tuple[str, str, int]:
+    if candidate.document_sha256 is not None:
+        return ("sha256", candidate.document_sha256, candidate.chunk_index)
+    return ("document", str(candidate.document_id), candidate.chunk_index)
+
+
 def reciprocal_rank_fusion(
     vector_candidates: list[SearchCandidate],
     lexical_candidates: list[SearchCandidate],
@@ -49,13 +141,21 @@ def reciprocal_rank_fusion(
     if limit < 1:
         raise ValueError("Search result limit must be at least one.")
 
-    fused: dict[tuple[UUID, int], _FusionState] = {}
+    fused: dict[tuple[str, str, int], _FusionState] = {}
     for candidates, rank_type in (
         (vector_candidates, "vector"),
         (lexical_candidates, "lexical"),
     ):
-        for rank, candidate in enumerate(candidates, start=1):
-            key = (candidate.document_id, candidate.chunk_index)
+        unique_candidates: list[SearchCandidate] = []
+        seen: set[tuple[str, str, int]] = set()
+        for candidate in candidates:
+            identity = _candidate_identity(candidate)
+            if identity not in seen:
+                seen.add(identity)
+                unique_candidates.append(candidate)
+
+        for rank, candidate in enumerate(unique_candidates, start=1):
+            key = _candidate_identity(candidate)
             state = fused.get(key)
             if state is None:
                 state = _FusionState(candidate=candidate)
@@ -87,7 +187,7 @@ def reciprocal_rank_fusion(
 
 
 def _candidates_from_rows(
-    rows: list[tuple[DocumentChunk, str]],
+    rows: list[tuple[DocumentChunk, str, str]],
 ) -> list[SearchCandidate]:
     return [
         SearchCandidate(
@@ -96,9 +196,22 @@ def _candidates_from_rows(
             original_filename=filename,
             text=chunk.text,
             source_pages=chunk.source_pages,
+            document_sha256=document_sha256,
         )
-        for chunk, filename in rows
+        for chunk, filename, document_sha256 in rows
     ]
+
+
+def _build_lexical_query(query: str) -> str | None:
+    normalized_query = query.casefold().translate(GERMAN_ASCII_TRANSLATION)
+    terms = [
+        term
+        for term in dict.fromkeys(re.findall(r"[^\W_]+", normalized_query))
+        if len(term) >= 4 and term not in GERMAN_STOP_WORDS
+    ][:MAX_LEXICAL_QUERY_TERMS]
+    if not terms:
+        return None
+    return " | ".join(f"{term}:*" for term in terms)
 
 
 def hybrid_search(
@@ -132,7 +245,7 @@ def hybrid_search(
 
     vector_distance = DocumentChunk.embedding.cosine_distance(query_vector)
     vector_rows = db.execute(
-        select(DocumentChunk, Document.original_filename)
+        select(DocumentChunk, Document.original_filename, Document.sha256)
         .join(Document, Document.id == DocumentChunk.document_id)
         .where(*shared_filters)
         .order_by(vector_distance)
@@ -143,13 +256,15 @@ def hybrid_search(
         SIMPLE_TEXT_SEARCH_CONFIG,
         DocumentChunk.text,
     )
-    text_query = func.websearch_to_tsquery(
-        SIMPLE_TEXT_SEARCH_CONFIG,
-        request.query,
+    lexical_query = _build_lexical_query(request.query)
+    text_query = (
+        func.to_tsquery(SIMPLE_TEXT_SEARCH_CONFIG, lexical_query)
+        if lexical_query is not None
+        else func.websearch_to_tsquery(SIMPLE_TEXT_SEARCH_CONFIG, request.query)
     )
     lexical_rank = func.ts_rank_cd(document_vector, text_query)
     lexical_rows = db.execute(
-        select(DocumentChunk, Document.original_filename)
+        select(DocumentChunk, Document.original_filename, Document.sha256)
         .join(Document, Document.id == DocumentChunk.document_id)
         .where(
             *shared_filters,
