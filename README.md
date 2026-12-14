@@ -92,7 +92,7 @@ bleiben sollen.
 
 ## Umsetzungsstand (12. Dezember 2026)
 
-**Lauffähig umgesetzt:**
+**Lauffähig:**
 
 - FastAPI mit Health-Endpunkt, Swagger und statischer deutscher Weboberfläche.
 - Mandanten-ID als Dokumentmetadatum und Filter in Upload-/Suchpfaden.
