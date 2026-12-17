@@ -5,6 +5,9 @@ Dokumentwissen hybrid sucht und Antworten mit Quellen erzeugt. Die Anleitung
 trennt bewusst den **heutigen Prototyp** von geplanten Enterprise-Funktionen.
 Die Deployment-Vorbereitung und ihre reproduzierbaren lokalen Prüfungen sind in
 [docs/deployment.md](./docs/deployment.md) beschrieben.
+Die Azure-Variante mit Container Apps, PostgreSQL, VNet, Azure Files, Key Vault
+und Monitoring ist in [docs/azure-deployment.md](./docs/azure-deployment.md)
+dokumentiert.
 
 ## Schnellstart (Windows / PowerShell)
 

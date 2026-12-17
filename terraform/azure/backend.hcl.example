@@ -1,0 +1,5 @@
+resource_group_name  = "rg-enterprise-assistant-tfstate"
+storage_account_name = "replacewithgloballyuniquenamelowercase"
+container_name       = "tfstate"
+key                  = "enterprise-assistant.azure.tfstate"
+use_azuread_auth     = true

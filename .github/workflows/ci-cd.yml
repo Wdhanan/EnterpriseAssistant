@@ -65,6 +65,15 @@ jobs:
       - name: Validate Terraform configuration
         run: terraform -chdir=terraform/oci validate
 
+      - name: Check Azure Terraform formatting
+        run: terraform -chdir=terraform/azure fmt -check -recursive
+
+      - name: Initialize Azure Terraform without a backend
+        run: terraform -chdir=terraform/azure init -backend=false -input=false
+
+      - name: Validate Azure Terraform configuration
+        run: terraform -chdir=terraform/azure validate
+
       - name: Build container
         uses: docker/build-push-action@v6
         with:

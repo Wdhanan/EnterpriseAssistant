@@ -1,7 +1,7 @@
 from time import perf_counter
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import (
@@ -12,6 +12,8 @@ from prometheus_client import (
     generate_latest,
 )
 from starlette.middleware.base import RequestResponseEndpoint
+
+from knowledge_ai.config import settings
 
 from knowledge_ai.routers.answers import router as answers_router
 from knowledge_ai.routers.documents import router as documents_router
@@ -44,6 +46,43 @@ app.mount(
 app.include_router(documents_router)
 app.include_router(search_router)
 app.include_router(answers_router)
+
+
+@app.middleware("http")
+async def require_demo_authentication(
+    request: Request,
+    call_next: RequestResponseEndpoint,
+) -> Response:
+    if not settings.app_auth_username or not settings.app_auth_password:
+        return await call_next(request)
+    if request.url.path == "/health":
+        return await call_next(request)
+
+    credentials = request.headers.get("Authorization")
+    expected = (
+        f"{settings.app_auth_username}:{settings.app_auth_password}"
+    )
+    import base64
+
+    authorized = False
+    if credentials and credentials.lower().startswith("basic "):
+        try:
+            supplied = base64.b64decode(
+                credentials.split(" ", 1)[1],
+                validate=True,
+            ).decode("utf-8")
+            authorized = supplied == expected
+        except (UnicodeDecodeError, ValueError):
+            authorized = False
+
+    if not authorized:
+        return Response(
+            content="Authentication required.",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            headers={"WWW-Authenticate": 'Basic realm="Enterprise Assistant"'},
+        )
+
+    return await call_next(request)
 
 
 @app.middleware("http")

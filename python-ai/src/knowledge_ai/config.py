@@ -23,6 +23,8 @@ class Settings:
     llm_base_url: str = "https://api.openai.com/v1"
     llm_model: str = "gpt-4o-mini"
     embedding_cache_dir: Path = default_embedding_cache_dir
+    app_auth_username: str = ""
+    app_auth_password: str = field(default="", repr=False)
 
 
 storage_dir = Path(os.getenv("DOCUMENT_STORAGE_DIR", "./data/documents"))
@@ -45,4 +47,6 @@ settings = Settings(
     llm_api_key=os.getenv("LLM_API_KEY", ""),
     llm_base_url=os.getenv("LLM_BASE_URL", "https://api.openai.com/v1"),
     llm_model=os.getenv("LLM_MODEL", "gpt-4o-mini"),
+    app_auth_username=os.getenv("APP_AUTH_USERNAME", ""),
+    app_auth_password=os.getenv("APP_AUTH_PASSWORD", ""),
 )

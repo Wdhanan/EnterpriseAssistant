@@ -1,0 +1,22 @@
+subscription_id   = "00000000-0000-0000-0000-000000000000"
+location          = "West Europe"
+resource_group_name = "rg-enterprise-assistant"
+project_name      = "enterpriseassistant"
+container_image   = "ghcr.io/wdhanan/enterpriseassistant:latest"
+
+# Leave empty only if the GHCR package is public.
+ghcr_username = ""
+ghcr_password = ""
+
+llm_api_key = ""
+llm_base_url = "https://openrouter.ai/api/v1"
+llm_model    = "openai/gpt-4o-mini"
+
+app_auth_username = "demo"
+app_auth_password = "replace-with-a-long-random-password"
+
+postgres_sku       = "B_Standard_B1ms"
+postgres_storage_mb = 32768
+
+# Example: ["203.0.113.10/32"]. Leave empty for public demo access.
+allowed_public_cidrs = []
