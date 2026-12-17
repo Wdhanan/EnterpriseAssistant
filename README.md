@@ -93,9 +93,9 @@ docker compose stop db
 **Nicht** `docker compose down -v` verwenden, wenn die lokalen Daten erhalten
 bleiben sollen.
 
-## Umsetzungsstand (12. Dezember 2026)
+## Umsetzungsstand
 
-**Lauffähig umgesetzt:**
+**Lauffähig:**
 
 - FastAPI mit Health-Endpunkt, Swagger und statischer deutscher Weboberfläche.
 - Mandanten-ID als Dokumentmetadatum und Filter in Upload-/Suchpfaden.
