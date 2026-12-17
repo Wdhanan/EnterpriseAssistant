@@ -27,3 +27,16 @@ Thumbs.db
 
 # Local retrieval-evaluation data may contain tenant and document identifiers.
 /python-ai/evaluation/retrieval_cases.json
+
+# Terraform provider cache, local state, plans, and credentials/configuration.
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+
+# Azure CLI login state and local deployment artifacts.
+.azure/
