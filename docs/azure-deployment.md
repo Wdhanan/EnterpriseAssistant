@@ -181,6 +181,8 @@ Trage folgende Werte ein:
 - `resource_group_name`: gewünschte Resource Group.
 - `project_name`: 3-18 Kleinbuchstaben/Ziffern, eindeutig genug für Azure-
   Ressourcen.
+- Für die vorbereitete Demo ist `enterpriseai` der kleinste passende
+  Projektnamen-Default.
 - `container_image`: exakt dein SHA-getaggtes GHCR-Image.
 - `ghcr_username`: GitHub-Benutzername bei privatem Paket.
 - `ghcr_password`: `read:packages`-PAT bei privatem Paket.

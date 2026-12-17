@@ -18,7 +18,7 @@ variable "resource_group_name" {
 variable "project_name" {
   description = "Short lowercase name used in Azure resource names."
   type        = string
-  default     = "enterpriseassistant"
+  default     = "enterpriseai"
 
   validation {
     condition     = can(regex("^[a-z0-9]{3,18}$", var.project_name))
