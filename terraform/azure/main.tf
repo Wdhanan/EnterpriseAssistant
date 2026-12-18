@@ -46,6 +46,17 @@ resource "azurerm_subnet" "container_apps" {
   resource_group_name  = azurerm_resource_group.main.name
   virtual_network_name = azurerm_virtual_network.main.name
   address_prefixes     = ["10.40.0.0/23"]
+
+  delegation {
+    name = "container-apps-delegation"
+
+    service_delegation {
+      name = "Microsoft.App/environments"
+      actions = [
+        "Microsoft.Network/virtualNetworks/subnets/join/action",
+      ]
+    }
+  }
 }
 
 resource "azurerm_subnet" "postgres" {
@@ -113,14 +124,15 @@ resource "azurerm_postgresql_flexible_server_configuration" "extensions" {
 }
 
 resource "azurerm_storage_account" "main" {
-  name                       = "${var.project_name}${substr(md5(azurerm_resource_group.main.id), 0, 6)}"
-  resource_group_name        = azurerm_resource_group.main.name
-  location                   = azurerm_resource_group.main.location
-  account_tier               = "Standard"
-  account_replication_type   = "LRS"
-  https_traffic_only_enabled = true
-  min_tls_version            = "TLS1_2"
-  tags                       = local.tags
+  name                            = "${var.project_name}${substr(md5(azurerm_resource_group.main.id), 0, 6)}"
+  resource_group_name             = azurerm_resource_group.main.name
+  location                        = azurerm_resource_group.main.location
+  account_tier                    = "Standard"
+  account_replication_type        = "LRS"
+  https_traffic_only_enabled      = true
+  min_tls_version                 = "TLS1_2"
+  allow_nested_items_to_be_public = false
+  tags                            = local.tags
 }
 
 resource "azurerm_storage_share" "documents" {

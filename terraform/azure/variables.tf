@@ -6,13 +6,13 @@ variable "subscription_id" {
 variable "location" {
   description = "Azure region for all resources."
   type        = string
-  default     = "West Europe"
+  default     = "North Europe"
 }
 
 variable "resource_group_name" {
   description = "Resource group name."
   type        = string
-  default     = "rg-enterprise-assistant"
+  default     = "rg-enterprise-assistant-northeurope"
 }
 
 variable "project_name" {

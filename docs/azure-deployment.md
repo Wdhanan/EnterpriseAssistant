@@ -177,7 +177,7 @@ notepad .\terraform.tfvars
 Trage folgende Werte ein:
 
 - `subscription_id`: die Azure-Subscription-ID.
-- `location`: Azure-Region, z. B. `West Europe`.
+- `location`: Azure-Region, z. B. `North Europe`.
 - `resource_group_name`: gewünschte Resource Group.
 - `project_name`: 3-18 Kleinbuchstaben/Ziffern, eindeutig genug für Azure-
   Ressourcen.
